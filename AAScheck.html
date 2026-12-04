@@ -1,0 +1,1586 @@
+```html
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>空污專責人員工作檢核表</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts Noto Sans TC 與 JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        industrial: {
+                            950: '#0a0f18',
+                            900: '#0f172a',
+                            850: '#141e33',
+                            800: '#1e293b',
+                            700: '#334155',
+                        },
+                        tealaccent: {
+                            400: '#2dd4bf',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0b111e;
+            color: #f1f5f9;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* 自訂捲軸樣式 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+        /* 勾選動畫 */
+        .check-box-custom {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .item-card {
+            transition: transform 0.15s ease, border-color 0.2s ease, background-color 0.2s ease;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-teal-500 selection:text-white">
+
+    <!-- 頂部廠務資訊導航列 -->
+    <header class="bg-slate-900/95 border-b border-slate-800 sticky top-0 z-30 backdrop-blur-md shadow-lg">
+        <div class="max-w-5xl mx-auto px-4 py-3.5 sm:px-6">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <!-- 左側：表單標題與職務識別 -->
+                <div class="flex items-start sm:items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-teal-500 to-cyan-600 flex items-center justify-center shrink-0 shadow-md shadow-teal-500/20">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h1 class="text-base sm:text-lg font-bold text-white tracking-wide">
+                                空污專責人員工作檢核表
+                            </h1>
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-teal-500/15 text-teal-300 border border-teal-500/30">
+                                甲級專責｜酸鹼洗滌塔
+                            </span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-400 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <span class="text-cyan-400 font-medium">防制設備：酸鹼廢氣洗滌塔 (Wet Scrubber)</span>
+                            <span class="hidden sm:inline text-slate-600">|</span>
+                            <span id="current-date-display" class="font-mono text-slate-300">載入日期中...</span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 右側：當前檢視完成度進度條 -->
+                <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl px-3.5 py-2.5 min-w-[230px]">
+                    <div class="flex items-center justify-between text-xs mb-1.5">
+                        <span class="text-slate-300 font-medium" id="active-period-label">待辦與未完成總覽</span>
+                        <span class="font-mono font-semibold text-teal-400" id="active-progress-text">0 / 0 (0%)</span>
+                    </div>
+                    <div class="w-full bg-slate-950 rounded-full h-2.5 overflow-hidden border border-slate-700/50">
+                        <div id="active-progress-bar" class="bg-gradient-to-r from-teal-500 to-cyan-400 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主內容區 -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-5 sm:px-6 space-y-5">
+
+        <!-- 五大檢視分頁 -->
+        <nav aria-label="檢核週期切換" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+            <button type="button" onclick="switchTab('pending')" id="tab-pending"
+                class="tab-btn group relative flex flex-col items-start p-3.5 rounded-xl border text-left transition-all cursor-pointer col-span-2 sm:col-span-1">
+                <div class="flex items-center justify-between w-full">
+                    <span class="text-sm font-bold flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+                        未完成總覽
+                    </span>
+                    <span id="badge-pending" class="font-mono text-xs px-2 py-0.5 rounded-full">0</span>
+                </div>
+                <span class="text-[11px] opacity-80 mt-1">含上期過期與本期未勾選</span>
+            </button>
+
+            <button type="button" onclick="switchTab('daily')" id="tab-daily"
+                class="tab-btn group relative flex flex-col items-start p-3.5 rounded-xl border text-left transition-all cursor-pointer">
+                <div class="flex items-center justify-between w-full">
+                    <span class="text-sm font-bold">每日檢核</span>
+                    <span id="badge-daily" class="font-mono text-xs px-2 py-0.5 rounded-full">0/0</span>
+                </div>
+                <span class="text-[11px] opacity-75 mt-1">Daily 巡檢、參數與藥液</span>
+            </button>
+
+            <button type="button" onclick="switchTab('weekly')" id="tab-weekly"
+                class="tab-btn group relative flex flex-col items-start p-3.5 rounded-xl border text-left transition-all cursor-pointer">
+                <div class="flex items-center justify-between w-full">
+                    <span class="text-sm font-bold">每週檢核</span>
+                    <span id="badge-weekly" class="font-mono text-xs px-2 py-0.5 rounded-full">0/0</span>
+                </div>
+                <span class="text-[11px] opacity-75 mt-1">Weekly 電極校正與噴嘴</span>
+            </button>
+
+            <button type="button" onclick="switchTab('monthly')" id="tab-monthly"
+                class="tab-btn group relative flex flex-col items-start p-3.5 rounded-xl border text-left transition-all cursor-pointer">
+                <div class="flex items-center justify-between w-full">
+                    <span class="text-sm font-bold">每月檢核</span>
+                    <span id="badge-monthly" class="font-mono text-xs px-2 py-0.5 rounded-full">0/0</span>
+                </div>
+                <span class="text-[11px] opacity-75 mt-1">Monthly 月報與許可核對</span>
+            </button>
+
+            <button type="button" onclick="switchTab('quarterly_annual')" id="tab-quarterly_annual"
+                class="tab-btn group relative flex flex-col items-start p-3.5 rounded-xl border text-left transition-all cursor-pointer">
+                <div class="flex items-center justify-between w-full">
+                    <span class="text-sm font-bold">每季 / 每年</span>
+                    <span id="badge-quarterly_annual" class="font-mono text-xs px-2 py-0.5 rounded-full">0/0</span>
+                </div>
+                <span class="text-[11px] opacity-75 mt-1">Q & Y 空污費、定檢與展延</span>
+            </button>
+        </nav>
+
+        <!-- 操作工具列與自動重置狀態提示 -->
+        <section class="bg-slate-900/70 border border-slate-800 rounded-xl p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                <span class="inline-flex items-center gap-1.5 text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-lg">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    依日期自動換期重置
+                </span>
+                <span id="last-updated-text" class="font-mono text-slate-400">尚未有異動紀錄</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="copyReportText()"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+                    <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                    </svg>
+                    複製目前畫面報告
+                </button>
+
+                <button type="button" onclick="exportCSV()"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-teal-600 hover:bg-teal-500 text-white shadow-sm transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    匯出 CSV 紀錄
+                </button>
+
+                <button type="button" id="manual-reset-btn" onclick="openResetModal()"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    手動重置本週期
+                </button>
+            </div>
+        </section>
+
+        <!-- 檢核項目列表容器 -->
+        <section id="checklist-container" class="space-y-3">
+            <!-- 由 JavaScript 動態渲染 -->
+        </section>
+
+        <!-- 新增自訂檢核項目表單（在「未完成總覽」分頁時自動隱藏） -->
+        <section id="add-item-section" class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 sm:p-5">
+            <h2 class="text-sm font-bold text-slate-200 flex items-center gap-2 mb-3">
+                <svg class="w-4 h-4 text-teal-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+                新增廠內自訂檢核項目（可依洗滌塔編號如 Scrubber #1~#N 擴充）
+            </h2>
+            <form id="add-item-form" onsubmit="handleAddItem(event)" class="flex flex-col sm:flex-row gap-2.5">
+                <div id="sub-group-select-wrapper" class="hidden sm:w-32 shrink-0">
+                    <select id="new-item-subgroup"
+                        class="w-full h-11 px-3 rounded-lg bg-slate-950 border border-slate-700 text-sm text-slate-200 focus:outline-none focus:border-teal-500">
+                        <option value="quarterly">【每季】項目</option>
+                        <option value="annual">【每年】項目</option>
+                    </select>
+                </div>
+                <input type="text" id="new-item-title" required
+                    placeholder="輸入檢核項目內容（例如：確認 Scrubber #2 酸塔循環水 pH 維持於 7.5~8.5 之間）"
+                    class="flex-1 h-11 px-3.5 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-teal-500">
+                <input type="text" id="new-item-hint"
+                    placeholder="標準值/備註提示（選填，如：ΔP < 80 mmAq）"
+                    class="sm:w-64 h-11 px-3.5 rounded-lg bg-slate-950 border border-slate-700 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-teal-500">
+                <button type="submit"
+                    class="h-11 px-5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-sm font-semibold transition shrink-0 cursor-pointer shadow-md shadow-teal-900/30">
+                    新增項目
+                </button>
+            </form>
+        </section>
+
+    </main>
+
+    <!-- 頁尾法規與查核備註 -->
+    <footer class="border-t border-slate-800/80 bg-slate-950/60 mt-10">
+        <div class="max-w-5xl mx-auto px-4 py-4 sm:px-6 text-xs text-slate-500 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+            <div>
+                依據《空氣污染防制法》暨《空氣污染防制專責單位或專責人員設置及管理辦法》實務編製｜跨日/週/月/季/年自動結算
+            </div>
+            <div class="font-mono text-slate-600">
+                LocalStorage 本地端離線儲存
+            </div>
+        </div>
+    </footer>
+
+    <!-- 自訂重置確認視窗 (取代 confirm) -->
+    <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl">
+            <div class="flex items-center gap-3 text-rose-400 mb-3">
+                <div class="w-10 h-10 rounded-full bg-rose-500/15 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                </div>
+                <h3 class="text-base font-bold text-white" id="reset-modal-title">確認重置本週期勾選狀態？</h3>
+            </div>
+            <p class="text-sm text-slate-300 leading-relaxed mb-4">
+                此操作將會清空目前分頁所有項目的「已完成勾選狀態」。建議在重置前先匯出 CSV 或複製報告存檔。
+            </p>
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 mb-5">
+                <label class="flex items-center gap-2.5 text-xs text-slate-300 cursor-pointer select-none">
+                    <input type="checkbox" id="clear-notes-checkbox" class="w-4 h-4 rounded accent-teal-500">
+                    <span>同時清空本週期所有項目的「現場數值 / 備註文字」</span>
+                </label>
+            </div>
+            <div class="flex flex-wrap items-center justify-end gap-2">
+                <button type="button" onclick="closeResetModal()"
+                    class="px-4 py-2 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 transition cursor-pointer">
+                    取消
+                </button>
+                <button type="button" onclick="exportCSV(); confirmReset();"
+                    class="px-4 py-2 rounded-lg text-xs font-medium bg-cyan-600/20 hover:bg-cyan-600/30 text-cyan-300 border border-cyan-500/30 transition cursor-pointer">
+                    先匯出 CSV 再重置
+                </button>
+                <button type="button" onclick="confirmReset()"
+                    class="px-4 py-2 rounded-lg text-xs font-medium bg-rose-600 hover:bg-rose-500 text-white transition cursor-pointer">
+                    直接重置
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 隱藏文字框供複製剪貼簿使用 -->
+    <textarea id="clipboard-helper" class="fixed -top-96 left-0 opacity-0 pointer-events-none"></textarea>
+
+    <!-- 浮動提示訊息 Toast (取代 alert) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        // ==========================================
+        // 1. 預設檢核項目資料庫（酸鹼廢氣洗滌塔專屬，經實務評估優化）
+        // ==========================================
+        const DEFAULT_CHECKLIST_DATA = {
+            daily: [
+                {
+                    id: 'd-1',
+                    title: '酸鹼洗滌塔壓降（ΔP）現場儀表與監控畫面核對',
+                    hint: '確認各座洗滌塔填充層前後壓差落於操作許可證核定範圍內（異常偏高可能為填充材堵塞/結晶，偏低可能為氣流旁通或風車異常）。',
+                    checked: false,
+                    checkedAt: '',
+                    note: '',
+                    isCustom: false
+                },
+                {
+                    id: 'd-2',
+                    title: '循環洗滌水 pH 值 / ORP 讀值與加藥泵浦連動確認',
+                    hint: '酸性廢氣塔（加 NaOH）通常維持 pH 7.5~9.5；鹼性/氨氣廢氣塔（加 H₂SO₄）通常維持 pH 2.0~4.5，確認自動加藥正常作動且無異常警報。',
+                    checked: false,
+                    checkedAt: '',
+                    note: '',
+                    isCustom: false
+                },
+                {
+                    id: 'd-3',
+                    title: '循環水流量計 / 泵浦出口壓力與溢流補水（Make-up / Blowdown）巡檢',
+                    hint: '確認循環水流量符合許可證核定下限值以上，電磁閥補水及排水排污正常，避免循環水鹽類濃度過高造成結垢。',
+                    checked: false,
+                    checkedAt: '',
+                    note: '',
+                    isCustom: false
+                },
+                {
+                    id: 'd-4',
+                    title: '酸鹼加藥儲槽（NaOH / H₂SO₄）液位與管線防溢堤巡檢',
+                    hint: '確認藥劑安全存量充足、加藥管線接頭無滲漏或結晶阻塞，防溢堤乾燥無積液。',
+                    checked: false,
+                    checkedAt: '',
+                    note: '',
+                    isCustom: false
+                },
+                {
+                    id: 'd-5',
+                    title: 'FMCS / SCADA 中控室連續操作參數連線與每日電子/紙本紀錄留存',
+                    hint: '核對中控室紀錄之水洗流量、pH、壓降與現場儀表一致，並依規定每日紀錄留存備查。',
+                    checked: false,
+                    checkedAt: '',
+                    note: '',
+                    isCustom: false
+                },
+                {
+                    id: 'd-6',
+                    title: '製程機台開停機動態、抽氣風車電流/異音及周界異味目視巡查',
+                    hint: '掌握廠內機台 PM 或化學品換桶作業對廢氣負荷之影響，巡視排放口無異常白煙（酸霧）及周界無明顯酸鹼異味。',
+                    checked: false,
+                    checkedAt: '',
+                    note: '',
+                    isCustom: false
+                }
+            ],
+            weekly: [
+                {
+                    id: 'w-1',
+                    title: '洗滌塔線上 pH / ORP 電極清潔與標準緩衝液比對校正',
+                    hint: '清除電極探頭附著之結晶或水垢，以標準液（pH 4.0 / 7.0 / 10.0）比對偏差值，並填寫儀器校正紀錄表。',
+                    checked: false,
+                    checkedAt: '',
+                    note: '',
+                    isCustom: false
+                },
+                {
+                    id: 'w-2',
+                    title: '洗滌塔視窗（Sight Glass）噴嘴霧化狀態與除霧層（Demister）目視檢查',
+                    hint: '透過視窗觀察噴淋水幕是否均勻覆蓋填充層、無噴嘴堵塞死角，且除霧層無明顯水滴夾帶或結晶堆積。',
+                    checked: false,
+                    checkedAt: '',
+                    note: '',
+                    isCustom: false
+                },
+                {
+                    id: 'w-3',
+                    title: '備用循環水泵與備用加藥泵浦手動切換測試（Auto/Standby 輪替）',
+                    hint: '確認備用泵浦無卡死、軸封無洩漏，確保單一泵浦故障時能即時自動切換維持防制效率。',
+                    checked: false,
+                    checkedAt: '',
+                    note: '',
+                    isCustom: false
+                },
+                {
+                    id: 'w-4',
+                    title: '排放管道採樣平台、爬梯、護欄及採樣孔盲板氣密性巡檢',
+                    hint: '確認採樣孔蓋鎖固無酸鹼氣體外洩、平台無腐蝕鬆動及雜物堆置，符合檢測安全規範。',
+                    checked: false,
+                    checkedAt: '',
+                    note: '',
+                    isCustom: false
+                },
+                {
+                    id: 'w-5',
+                    title: '本週每日操作參數日誌完整性覆核與異常事件追蹤結案',
+                    hint: '檢視本週所有班別巡檢紀錄是否有漏填、塗改未簽名或參數短暫偏離未說明原因之情形。',
+                    checked: false,
+                    checkedAt: '',
+                    note: '',
+                    isCustom: false
+                }
+            ],
+            monthly: [
+                {
+                    id: 'm-1',
+                    title: '全廠原（物）料用量、產量及酸鹼藥劑（NaOH / H₂SO₄）月消耗量統計',
+                    hint: '向資材/廠務部門彙整當月化學品領用量與製程活動強度，建立月度台帳以利每季空污費核算。',
+                    checked: false,
+                    checkedAt: '',
+                    note: '',
+                    isCustom: false
+                },
+                {
+                    id: 'm-2',
+                    title: '洗滌塔設備預防保養（PM）紀錄、Y型過濾器清洗與自來水/電度表核對',
+                    hint: '確認當月洗滌塔水洗泵浦濾網清洗、風車皮帶/軸承保養完成並留存工單；若許可證有核定獨立水表或電表，核對月度讀數。',
+                    checked: false,
+                    checkedAt: '',
+                    note: '',
+                    isCustom: false
+                },
+                {
+                    id: 'm-3',
+                    title: '次月排放管道定期檢測排程確認與「檢測前網路申報」前置作業',
+                    hint: '查核下月是否有法定定檢項目（如粒狀物、硫酸滴、硝酸、鹽酸、氟化氫、氨氣等），須於檢測前依規定期限至環境部系統完成通知。',
+                    checked: false,
+                    checkedAt: '',
+                    note: '',
+                    isCustom: false
+                },
+                {
+                    id: 'm-4',
+                    title: '固定污染源操作許可證核定內容與現場製程設備一致性盤點',
+                    hint: '確認廠內無未經許可擅自新增製程機台、變更排氣風管連接或更改防制設備操作條件之情形。',
+                    checked: false,
+                    checkedAt: '',
+                    note: '',
+                    isCustom: false
+                },
+                {
+                    id: 'm-5',
+                    title: '空污專責人員駐廠出勤與代理人設置/請假代理紀錄查核',
+                    hint: '確認專責人員及代理人資格有效；若有請假超過法規天數或人員異動，確認已依規定完成報備。',
+                    checked: false,
+                    checkedAt: '',
+                    note: '',
+                    isCustom: false
+                }
+            ],
+            quarterly_annual: [
+                {
+                    id: 'q-1',
+                    subGroup: 'quarterly',
+                    title: '固定污染源空氣污染防制費（空污費）按季申報與繳納',
+                    hint: '於每年 1、4、7、10 月底前，依當季原物料用量/檢測結果/排放係數計算 VOCs、SOx、NOx 或粒狀物排放量並完成網路申報繳費。',
+                    checked: false,
+                    checkedAt: '',
+                    note: '',
+                    isCustom: false
+                },
+                {
+                    id: 'q-2',
+                    subGroup: 'quarterly',
+                    title: '排放管道定期檢測執行監督、報告審核與檢測結果網路申報',
+                    hint: '確認採樣期間製程操作條件達許可證規定負荷、洗滌塔參數正常，並於取得報告後法定期限內完成申報及紙本歸檔。',
+                    checked: false,
+                    checkedAt: '',
+                    note: '',
+                    isCustom: false
+                },
+                {
+                    id: 'q-3',
+                    subGroup: 'quarterly',
+                    title: '洗滌塔流量計、壓差計及監測儀表季度校正與品保/品管查核',
+                    hint: '核對流量計、壓差傳送器與 pH 計之季度校正報告，確保連續監測/紀錄數據具備法規公信力。',
+                    checked: false,
+                    checkedAt: '',
+                    note: '',
+                    isCustom: false
+                },
+                {
+                    id: 'q-4',
+                    subGroup: 'quarterly',
+                    title: '跨部門環保合規內部稽核與現場輪班人員異常應變宣導',
+                    hint: '抽查廠務輪班人員對洗滌塔 pH 異常、停電或風車跳脫之緊急處置流程熟悉度。',
+                    checked: false,
+                    checkedAt: '',
+                    note: '',
+                    isCustom: false
+                },
+                {
+                    id: 'y-1',
+                    subGroup: 'annual',
+                    title: '全年度固定污染源排放量清冊彙整與年度申報作業',
+                    hint: '依環境部及新竹科學園區管理局（竹南園區）規定，彙整全年度原物料、燃料、防制設備操作及污染物排放量完成年度申報。',
+                    checked: false,
+                    checkedAt: '',
+                    note: '',
+                    isCustom: false
+                },
+                {
+                    id: 'y-2',
+                    subGroup: 'annual',
+                    title: '洗滌塔填充材（Packing）年度停機大保養、酸洗除垢與除霧層更換評估',
+                    hint: '配合年度歲修檢查拉西環/鮑爾環是否老化碎裂或嚴重結垢，必要時進行化學清洗或更換以維持氣液接觸效率。',
+                    checked: false,
+                    checkedAt: '',
+                    note: '',
+                    isCustom: false
+                },
+                {
+                    id: 'y-3',
+                    subGroup: 'annual',
+                    title: '固定污染源設置/操作許可證有效期限總體檢（展延/變更提前規劃）',
+                    hint: '盤點所有許可證到期日（須於期滿前 3 至 6 個月內提出展延申請），並評估年度擴產或製程調整是否需辦理許可變更。',
+                    checked: false,
+                    checkedAt: '',
+                    note: '',
+                    isCustom: false
+                },
+                {
+                    id: 'y-4',
+                    subGroup: 'annual',
+                    title: '空氣污染突發事故緊急應變計畫檢討修訂與年度實兵演練',
+                    hint: '檢視洗滌塔藥劑洩漏、斷電或風車故障應變計畫，完成年度演練並留存照片、簽到表與檢討紀錄。',
+                    checked: false,
+                    checkedAt: '',
+                    note: '',
+                    isCustom: false
+                },
+                {
+                    id: 'y-5',
+                    subGroup: 'annual',
+                    title: '甲級空污專責人員在職訓練時數與最新環保法規盤點',
+                    hint: '確認每 2 年至少完成 6 小時以上在職訓練（其中法規課程至少 3 小時），並檢視當年新修訂之排放標準與管制規範。',
+                    checked: false,
+                    checkedAt: '',
+                    note: '',
+                    isCustom: false
+                }
+            ]
+        };
+
+        const STORAGE_KEY = 'scrubber_air_pollution_checklist_v3';
+
+        const TAB_META = {
+            pending: { label: '未完成與過期總覽 (Pending & Overdue)' },
+            daily: { label: '每日檢核 (Daily)' },
+            weekly: { label: '每週檢核 (Weekly)' },
+            monthly: { label: '每月檢核 (Monthly)' },
+            quarterly_annual: { label: '每季 / 每年檢核 (Quarterly & Annual)' }
+        };
+
+        // ==========================================
+        // 2. 週期識別碼、剩餘時間與跨期自動重置引擎
+        // ==========================================
+        function getPeriodKeys(now = new Date()) {
+            const y = now.getFullYear();
+            const m = now.getMonth() + 1;
+            const d = now.getDate();
+
+            const dailyKey = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+
+            const dayOfWeek = now.getDay();
+            const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+            const mondayDate = new Date(y, now.getMonth(), d + diffToMonday);
+            const weeklyKey = `${mondayDate.getFullYear()}-W-${String(mondayDate.getMonth() + 1).padStart(2, '0')}-${String(mondayDate.getDate()).padStart(2, '0')}`;
+
+            const monthlyKey = `${y}-${String(m).padStart(2, '0')}`;
+
+            const quarter = Math.floor((m - 1) / 3) + 1;
+            const quarterlyKey = `${y}-Q${quarter}`;
+
+            const annualKey = `${y}`;
+
+            return {
+                daily: dailyKey,
+                weekly: weeklyKey,
+                monthly: monthlyKey,
+                quarterly: quarterlyKey,
+                annual: annualKey
+            };
+        }
+
+        function formatPeriodHumanLabel(periodType, periodKey) {
+            if (!periodKey) return '上一期';
+            if (periodType === 'daily') {
+                return `${periodKey.replace(/-/g, '/')}（昨日）`;
+            }
+            if (periodType === 'weekly') {
+                return `上週（${periodKey.replace('-W-', '/').replace(/-/g, '/')} 週次）`;
+            }
+            if (periodType === 'monthly') {
+                return `${periodKey.replace('-', ' 年 ')} 月`;
+            }
+            if (periodType === 'quarterly') {
+                return `${periodKey.replace('-Q', ' 年第 ')} 季`;
+            }
+            if (periodType === 'annual') {
+                return `${periodKey} 年度`;
+            }
+            return periodKey;
+        }
+
+        // 計算距離本期截止的剩餘時間與緊急程度（0: 一般, 1: 接近期限提醒, 2: 即將到期高度警示）
+        function getDeadlineUrgency(periodType, now = new Date()) {
+            const y = now.getFullYear();
+            const m = now.getMonth();
+            const d = now.getDate();
+
+            if (periodType === 'daily') {
+                const endOfDay = new Date(y, m, d, 23, 59, 59);
+                const hoursLeft = Math.max(0, (endOfDay - now) / (1000 * 60 * 60));
+                if (hoursLeft <= 4) {
+                    return { level: 2, label: `今日剩 ${Math.ceil(hoursLeft)} 小時截止` };
+                } else if (hoursLeft <= 8) {
+                    return { level: 1, label: `今日剩 ${Math.ceil(hoursLeft)} 小時` };
+                }
+                return { level: 0, label: '今日截止' };
+            }
+
+            if (periodType === 'weekly') {
+                const dayOfWeek = now.getDay();
+                const daysLeft = dayOfWeek === 0 ? 0 : 7 - dayOfWeek;
+                if (daysLeft === 0) {
+                    return { level: 2, label: '本週最後 1 天（今日截止）' };
+                } else if (daysLeft <= 2) {
+                    return { level: 1, label: `距本週截止剩 ${daysLeft} 天` };
+                }
+                return { level: 0, label: `距本週截止剩 ${daysLeft} 天` };
+            }
+
+            if (periodType === 'monthly') {
+                const lastDayOfMonth = new Date(y, m + 1, 0).getDate();
+                const daysLeft = lastDayOfMonth - d;
+                if (daysLeft <= 3) {
+                    return { level: 2, label: daysLeft === 0 ? '本月最後 1 天截止' : `距月底剩 ${daysLeft} 天` };
+                } else if (daysLeft <= 7) {
+                    return { level: 1, label: `距月底剩 ${daysLeft} 天` };
+                }
+                return { level: 0, label: `距月底剩 ${daysLeft} 天` };
+            }
+
+            if (periodType === 'quarterly') {
+                const qEndMonth = Math.floor(m / 3) * 3 + 2;
+                const endOfQuarter = new Date(y, qEndMonth + 1, 0, 23, 59, 59);
+                const daysLeft = Math.max(0, Math.ceil((endOfQuarter - now) / (1000 * 60 * 60 * 24)));
+                if (daysLeft <= 10) {
+                    return { level: 2, label: `距本季截止剩 ${daysLeft} 天` };
+                } else if (daysLeft <= 21) {
+                    return { level: 1, label: `距本季截止剩 ${daysLeft} 天` };
+                }
+                return { level: 0, label: `距本季截止剩 ${daysLeft} 天` };
+            }
+
+            if (periodType === 'annual') {
+                const endOfYear = new Date(y, 11, 31, 23, 59, 59);
+                const daysLeft = Math.max(0, Math.ceil((endOfYear - now) / (1000 * 60 * 60 * 24)));
+                if (daysLeft <= 20) {
+                    return { level: 2, label: `距年底截止剩 ${daysLeft} 天` };
+                } else if (daysLeft <= 45) {
+                    return { level: 1, label: `距年底截止剩 ${daysLeft} 天` };
+                }
+                return { level: 0, label: `距年底截止剩 ${daysLeft} 天` };
+            }
+
+            return { level: 0, label: '' };
+        }
+
+        // ==========================================
+        // 3. 應用程式狀態管理與自動換期結算
+        // ==========================================
+        let state = {
+            activeTab: 'pending',
+            lastUpdated: '',
+            periodKeys: getPeriodKeys(),
+            overdueItems: [],
+            data: JSON.parse(JSON.stringify(DEFAULT_CHECKLIST_DATA))
+        };
+
+        function getPreviousPeriodKeys(now = new Date()) {
+            const y = now.getFullYear();
+            const m = now.getMonth();
+            const d = now.getDate();
+
+            const yesterday = new Date(y, m, d - 1);
+            const prevDaily = getPeriodKeys(yesterday).daily;
+
+            const lastWeek = new Date(y, m, d - 7);
+            const prevWeekly = getPeriodKeys(lastWeek).weekly;
+
+            const lastMonth = new Date(y, m - 1, 1);
+            const prevMonthly = getPeriodKeys(lastMonth).monthly;
+
+            const lastQuarter = new Date(y, m - 3, 1);
+            const prevQuarterly = getPeriodKeys(lastQuarter).quarterly;
+
+            const prevAnnual = `${y - 1}`;
+
+            return {
+                daily: prevDaily,
+                weekly: prevWeekly,
+                monthly: prevMonthly,
+                quarterly: prevQuarterly,
+                annual: prevAnnual
+            };
+        }
+
+        function evaluatePeriodRollover() {
+            const now = new Date();
+            const currentKeys = getPeriodKeys(now);
+            const savedKeys = state.periodKeys || currentKeys;
+            let hasRollover = false;
+
+            const validPrevPeriods = getPreviousPeriodKeys(now);
+            state.overdueItems = (state.overdueItems || []).filter(ov => {
+                return validPrevPeriods[ov.periodType] === ov.periodKey;
+            });
+
+            if (savedKeys.daily && savedKeys.daily !== currentKeys.daily) {
+                rolloverCategory('daily', 'daily', savedKeys.daily, validPrevPeriods.daily);
+                hasRollover = true;
+            }
+            if (savedKeys.weekly && savedKeys.weekly !== currentKeys.weekly) {
+                rolloverCategory('weekly', 'weekly', savedKeys.weekly, validPrevPeriods.weekly);
+                hasRollover = true;
+            }
+            if (savedKeys.monthly && savedKeys.monthly !== currentKeys.monthly) {
+                rolloverCategory('monthly', 'monthly', savedKeys.monthly, validPrevPeriods.monthly);
+                hasRollover = true;
+            }
+            if (savedKeys.quarterly && savedKeys.quarterly !== currentKeys.quarterly) {
+                rolloverCategory('quarterly_annual', 'quarterly', savedKeys.quarterly, validPrevPeriods.quarterly);
+                hasRollover = true;
+            }
+            if (savedKeys.annual && savedKeys.annual !== currentKeys.annual) {
+                rolloverCategory('quarterly_annual', 'annual', savedKeys.annual, validPrevPeriods.annual);
+                hasRollover = true;
+            }
+
+            state.periodKeys = currentKeys;
+            if (hasRollover) {
+                saveState(true);
+            }
+        }
+
+        function rolloverCategory(tabKey, periodType, oldPeriodKey, expectedPrevKey) {
+            const list = state.data[tabKey] || [];
+            state.overdueItems = state.overdueItems.filter(ov => ov.periodType !== periodType);
+
+            list.forEach(item => {
+                const itemPeriod = tabKey === 'quarterly_annual'
+                    ? (item.subGroup === 'annual' ? 'annual' : 'quarterly')
+                    : tabKey;
+
+                if (itemPeriod !== periodType) return;
+
+                if (!item.checked && oldPeriodKey === expectedPrevKey) {
+                    state.overdueItems.push({
+                        overdueId: `ov-${item.id}-${oldPeriodKey}`,
+                        sourceItemId: item.id,
+                        tabKey: tabKey,
+                        periodType: periodType,
+                        periodKey: oldPeriodKey,
+                        periodLabel: formatPeriodHumanLabel(periodType, oldPeriodKey),
+                        title: item.title,
+                        hint: item.hint,
+                        note: item.note || ''
+                    });
+                }
+
+                item.checked = false;
+                item.checkedAt = '';
+                item.note = '';
+            });
+        }
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && parsed.data) {
+                        state.activeTab = parsed.activeTab || 'pending';
+                        state.lastUpdated = parsed.lastUpdated || '';
+                        state.periodKeys = parsed.periodKeys || getPeriodKeys();
+                        state.overdueItems = Array.isArray(parsed.overdueItems) ? parsed.overdueItems : [];
+                        ['daily', 'weekly', 'monthly', 'quarterly_annual'].forEach(key => {
+                            if (Array.isArray(parsed.data[key]) && parsed.data[key].length > 0) {
+                                state.data[key] = parsed.data[key];
+                            }
+                        });
+                    }
+                }
+            } catch (err) {
+                console.error('讀取 LocalStorage 失敗:', err);
+            }
+            evaluatePeriodRollover();
+        }
+
+        function saveState(updateTimestamp = true) {
+            try {
+                if (updateTimestamp) {
+                    state.lastUpdated = formatDateTime(new Date());
+                }
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                updateLastUpdatedDisplay();
+            } catch (err) {
+                console.error('儲存 LocalStorage 失敗:', err);
+                showToast('瀏覽器儲存空間已滿或受限，請立即匯出備份！', 'error');
+            }
+        }
+
+        // ==========================================
+        // 4. 日期與時間格式化工具
+        // ==========================================
+        function formatDateWithWeekday(date) {
+            const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            const w = weekdays[date.getDay()];
+            return `${y}/${m}/${d} (${w})`;
+        }
+
+        function formatDateTime(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            const hh = String(date.getHours()).padStart(2, '0');
+            const mm = String(date.getMinutes()).padStart(2, '0');
+            return `${y}/${m}/${d} ${hh}:${mm}`;
+        }
+
+        function formatTimeOnly(date) {
+            const hh = String(date.getHours()).padStart(2, '0');
+            const mm = String(date.getMinutes()).padStart(2, '0');
+            return `${hh}:${mm}`;
+        }
+
+        function updateHeaderDate() {
+            const el = document.getElementById('current-date-display');
+            if (el) {
+                el.textContent = formatDateWithWeekday(new Date());
+            }
+        }
+
+        function updateLastUpdatedDisplay() {
+            const el = document.getElementById('last-updated-text');
+            if (el) {
+                el.textContent = state.lastUpdated
+                    ? `上次存檔/異動：${state.lastUpdated}`
+                    : '尚未有異動紀錄（預設範本）';
+            }
+        }
+
+        // ==========================================
+        // 5. 介面渲染邏輯
+        // ==========================================
+        function switchTab(tabKey) {
+            state.activeTab = tabKey;
+            saveState(false);
+            renderAll();
+        }
+
+        function getAllCurrentUncheckedItems() {
+            const now = new Date();
+            const result = [];
+            const order = ['daily', 'weekly', 'monthly', 'quarterly_annual'];
+            const tabNames = {
+                daily: '每日',
+                weekly: '每週',
+                monthly: '每月',
+                quarterly_annual: '季/年'
+            };
+
+            order.forEach(tabKey => {
+                const items = state.data[tabKey] || [];
+                items.forEach(item => {
+                    if (!item.checked) {
+                        const periodType = tabKey === 'quarterly_annual'
+                            ? (item.subGroup === 'annual' ? 'annual' : 'quarterly')
+                            : tabKey;
+                        const urgency = getDeadlineUrgency(periodType, now);
+                        const periodBadgeText = tabKey === 'quarterly_annual'
+                            ? (item.subGroup === 'annual' ? '每年' : '每季')
+                            : tabNames[tabKey];
+
+                        result.push({
+                            ...item,
+                            tabKey,
+                            periodType,
+                            periodBadgeText,
+                            urgency
+                        });
+                    }
+                });
+            });
+
+            result.sort((a, b) => b.urgency.level - a.urgency.level);
+            return result;
+        }
+
+        function updateProgressIndicators() {
+            const currentUnchecked = getAllCurrentUncheckedItems();
+            const overdueCount = (state.overdueItems || []).length;
+            const totalPendingCount = currentUnchecked.length + overdueCount;
+
+            const pendingBtn = document.getElementById('tab-pending');
+            const pendingBadge = document.getElementById('badge-pending');
+            const isPendingActive = state.activeTab === 'pending';
+
+            if (pendingBtn && pendingBadge) {
+                if (isPendingActive) {
+                    pendingBtn.className = 'tab-btn group relative flex flex-col items-start p-3.5 rounded-xl border-2 text-left transition-all cursor-pointer col-span-2 sm:col-span-1 bg-amber-950/50 border-amber-400 text-white shadow-lg shadow-amber-950/40';
+                    pendingBadge.className = 'font-mono text-xs px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 font-bold';
+                } else {
+                    pendingBtn.className = totalPendingCount > 0
+                        ? 'tab-btn group relative flex flex-col items-start p-3.5 rounded-xl border text-left transition-all cursor-pointer col-span-2 sm:col-span-1 bg-amber-950/25 border-amber-500/50 text-amber-200 hover:bg-amber-950/40'
+                        : 'tab-btn group relative flex flex-col items-start p-3.5 rounded-xl border text-left transition-all cursor-pointer col-span-2 sm:col-span-1 bg-slate-900/60 border-slate-800 text-slate-400 hover:bg-slate-800/50';
+                    pendingBadge.className = totalPendingCount > 0
+                        ? 'font-mono text-xs px-2 py-0.5 rounded-full bg-amber-500/30 text-amber-200 border border-amber-400/50 font-bold'
+                        : 'font-mono text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300';
+                }
+                pendingBadge.textContent = `${totalPendingCount}`;
+            }
+
+            let allItemsTotal = 0;
+            let allItemsDone = 0;
+
+            ['daily', 'weekly', 'monthly', 'quarterly_annual'].forEach(key => {
+                const items = state.data[key] || [];
+                const total = items.length;
+                const done = items.filter(i => i.checked).length;
+                allItemsTotal += total;
+                allItemsDone += done;
+
+                const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+                const tabBtn = document.getElementById(`tab-${key}`);
+                const badge = document.getElementById(`badge-${key}`);
+                const isActive = state.activeTab === key;
+
+                if (tabBtn && badge) {
+                    if (isActive) {
+                        tabBtn.className = 'tab-btn group relative flex flex-col items-start p-3.5 rounded-xl border-2 text-left transition-all cursor-pointer bg-slate-800/95 border-teal-400 text-white shadow-lg shadow-teal-950/40';
+                        badge.className = 'font-mono text-xs px-2 py-0.5 rounded-full bg-teal-400 text-slate-950 font-bold';
+                    } else {
+                        tabBtn.className = 'tab-btn group relative flex flex-col items-start p-3.5 rounded-xl border text-left transition-all cursor-pointer bg-slate-900/60 border-slate-800 text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 hover:border-slate-700';
+                        badge.className = done === total && total > 0
+                            ? 'font-mono text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                            : 'font-mono text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-300';
+                    }
+                    badge.textContent = `${done}/${total}`;
+                }
+
+                if (isActive) {
+                    document.getElementById('active-period-label').textContent = `${TAB_META[key].label.split(' ')[0]}完成進度`;
+                    document.getElementById('active-progress-text').textContent = `${done} / ${total} (${pct}%)`;
+                    const bar = document.getElementById('active-progress-bar');
+                    bar.style.width = `${pct}%`;
+                    bar.className = pct === 100 && total > 0
+                        ? 'bg-gradient-to-r from-emerald-500 to-teal-400 h-2.5 rounded-full transition-all duration-300'
+                        : 'bg-gradient-to-r from-teal-500 to-cyan-400 h-2.5 rounded-full transition-all duration-300';
+                }
+            });
+
+            if (isPendingActive) {
+                const totalPct = allItemsTotal === 0 ? 0 : Math.round((allItemsDone / allItemsTotal) * 100);
+                document.getElementById('active-period-label').textContent = '全週期整體完成度';
+                document.getElementById('active-progress-text').textContent = `${allItemsDone} / ${allItemsTotal} (${totalPct}%)`;
+                const bar = document.getElementById('active-progress-bar');
+                bar.style.width = `${totalPct}%`;
+                bar.className = totalPendingCount === 0
+                    ? 'bg-gradient-to-r from-emerald-500 to-teal-400 h-2.5 rounded-full transition-all duration-300'
+                    : 'bg-gradient-to-r from-amber-500 to-orange-400 h-2.5 rounded-full transition-all duration-300';
+            }
+
+            const addItemSection = document.getElementById('add-item-section');
+            const manualResetBtn = document.getElementById('manual-reset-btn');
+            const subGroupWrapper = document.getElementById('sub-group-select-wrapper');
+
+            if (isPendingActive) {
+                if (addItemSection) addItemSection.classList.add('hidden');
+                if (manualResetBtn) manualResetBtn.classList.add('hidden');
+            } else {
+                if (addItemSection) addItemSection.classList.remove('hidden');
+                if (manualResetBtn) manualResetBtn.classList.remove('hidden');
+                if (subGroupWrapper) {
+                    if (state.activeTab === 'quarterly_annual') {
+                        subGroupWrapper.classList.remove('hidden');
+                    } else {
+                        subGroupWrapper.classList.add('hidden');
+                    }
+                }
+            }
+        }
+
+        function renderChecklist() {
+            const container = document.getElementById('checklist-container');
+            container.innerHTML = '';
+
+            if (state.activeTab === 'pending') {
+                renderPendingOverview(container);
+                return;
+            }
+
+            const currentItems = state.data[state.activeTab] || [];
+            if (currentItems.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-slate-900/50 border border-dashed border-slate-700 rounded-xl p-8 text-center text-slate-400 text-sm">
+                        此週期目前尚無檢核項目，請透過下方表單新增項目。
+                    </div>
+                `;
+                return;
+            }
+
+            const now = new Date();
+
+            if (state.activeTab === 'quarterly_annual') {
+                const quarterlyItems = currentItems.filter(i => i.subGroup !== 'annual');
+                const annualItems = currentItems.filter(i => i.subGroup === 'annual');
+
+                if (quarterlyItems.length > 0) {
+                    container.appendChild(createGroupHeader('每季法定申報與定期檢測（Quarterly）', '1、4、7、10月底前申報空污費及季度定檢追蹤', 'cyan'));
+                    quarterlyItems.forEach((item, idx) => {
+                        const urgency = getDeadlineUrgency('quarterly', now);
+                        container.appendChild(createItemCard(item, idx + 1, {
+                            tabKey: 'quarterly_annual',
+                            periodBadgeText: '每季',
+                            urgency
+                        }));
+                    });
+                }
+
+                if (annualItems.length > 0) {
+                    const annualHeader = createGroupHeader('每年年度申報、演練與許可展延（Annual）', '年度排放量清冊、緊急應變演練及在職訓練盤點', 'amber');
+                    annualHeader.classList.add('mt-6');
+                    container.appendChild(annualHeader);
+                    annualItems.forEach((item, idx) => {
+                        const urgency = getDeadlineUrgency('annual', now);
+                        container.appendChild(createItemCard(item, idx + 1, {
+                            tabKey: 'quarterly_annual',
+                            periodBadgeText: '每年',
+                            urgency
+                        }));
+                    });
+                }
+            } else {
+                const badgeMap = { daily: '每日', weekly: '每週', monthly: '每月' };
+                currentItems.forEach((item, idx) => {
+                    const urgency = getDeadlineUrgency(state.activeTab, now);
+                    container.appendChild(createItemCard(item, idx + 1, {
+                        tabKey: state.activeTab,
+                        periodBadgeText: badgeMap[state.activeTab],
+                        urgency
+                    }));
+                });
+            }
+        }
+
+        function renderPendingOverview(container) {
+            const overdueList = state.overdueItems || [];
+            const currentUnchecked = getAllCurrentUncheckedItems();
+
+            if (overdueList.length === 0 && currentUnchecked.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-emerald-950/30 border border-emerald-500/40 rounded-2xl p-8 text-center space-y-2">
+                        <div class="w-12 h-12 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                        </div>
+                        <h3 class="text-base font-bold text-emerald-300">太棒了！目前所有週期項目皆已全數完成</h3>
+                        <p class="text-xs text-slate-400">無上期過期未完成事項，且今日/本週/本月/本季/本年度檢核皆已勾選完畢。</p>
+                    </div>
+                `;
+                return;
+            }
+
+            if (overdueList.length > 0) {
+                const ovHeader = createGroupHeader(
+                    `上期過期未完成事項（共 ${overdueList.length} 項）`,
+                    '僅保留上一週期未勾選項目，補辦完成後請直接勾選銷案',
+                    'rose'
+                );
+                container.appendChild(ovHeader);
+
+                overdueList.forEach((ovItem, idx) => {
+                    container.appendChild(createOverdueCard(ovItem, idx + 1));
+                });
+            }
+
+            if (currentUnchecked.length > 0) {
+                const curHeader = createGroupHeader(
+                    `本期尚未完成事項（共 ${currentUnchecked.length} 項）`,
+                    '越接近週期截止日將自動以高亮度橘紅色框線標記提醒',
+                    'amber'
+                );
+                if (overdueList.length > 0) curHeader.classList.add('mt-6');
+                container.appendChild(curHeader);
+
+                currentUnchecked.forEach((item, idx) => {
+                    container.appendChild(createItemCard(item, idx + 1, {
+                        tabKey: item.tabKey,
+                        periodBadgeText: item.periodBadgeText,
+                        urgency: item.urgency,
+                        showPeriodBadge: true
+                    }));
+                });
+            }
+        }
+
+        function createGroupHeader(title, subtitle, colorTheme) {
+            const div = document.createElement('div');
+            let badgeStyle = 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30';
+            let badgeText = '每季週期';
+
+            if (colorTheme === 'amber') {
+                badgeStyle = 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+                badgeText = '待辦提醒';
+            } else if (colorTheme === 'rose') {
+                badgeStyle = 'bg-rose-500/20 text-rose-300 border-rose-500/40';
+                badgeText = '上期過期';
+            }
+
+            div.className = 'flex flex-col sm:flex-row sm:items-center justify-between gap-1 px-1 pt-1 pb-1';
+            div.innerHTML = `
+                <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 text-xs font-bold rounded border ${badgeStyle}">${badgeText}</span>
+                    <h3 class="text-sm font-bold text-slate-100">${escapeHtml(title)}</h3>
+                </div>
+                <span class="text-xs text-slate-400">${escapeHtml(subtitle)}</span>
+            `;
+            return div;
+        }
+
+        function createOverdueCard(ovItem, displayIndex) {
+            const card = document.createElement('div');
+            card.className = 'item-card rounded-xl border-2 border-rose-500/70 bg-rose-950/25 p-3.5 sm:p-4 shadow-md shadow-rose-950/30';
+
+            card.innerHTML = `
+                <div class="flex items-start gap-3">
+                    <button type="button" onclick="resolveOverdueItem('${ovItem.overdueId}')" title="標記為已補辦完成並銷案"
+                        class="mt-0.5 w-7 h-7 rounded-lg border-2 border-rose-400 bg-slate-950 hover:bg-rose-500 hover:text-white text-transparent flex items-center justify-center shrink-0 cursor-pointer check-box-custom">
+                        <svg class="w-4 h-4 stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                    </button>
+
+                    <div class="flex-1 min-w-0">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-rose-500 text-white">
+                                    過期未完成｜${escapeHtml(ovItem.periodLabel)}
+                                </span>
+                            </div>
+                        </div>
+                        <div onclick="resolveOverdueItem('${ovItem.overdueId}')" class="cursor-pointer select-none">
+                            <div class="text-sm sm:text-[15px] font-bold text-rose-100 leading-snug">
+                                <span class="font-mono text-xs text-rose-400 mr-1.5">${String(displayIndex).padStart(2, '0')}.</span>${escapeHtml(ovItem.title)}
+                            </div>
+                            ${ovItem.hint ? `<p class="text-xs text-rose-200/75 mt-1 leading-relaxed">${escapeHtml(ovItem.hint)}</p>` : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
+            return card;
+        }
+
+        function createItemCard(item, displayIndex, meta) {
+            const card = document.createElement('div');
+            const isChecked = Boolean(item.checked);
+            const urgency = meta.urgency || { level: 0, label: '' };
+
+            let cardStyle = '';
+            let checkboxStyle = '';
+            let urgencyBadgeHtml = '';
+
+            if (isChecked) {
+                cardStyle = 'bg-slate-900/35 border-slate-800/80 opacity-75';
+                checkboxStyle = 'bg-teal-500 border-teal-500 text-slate-950 shadow-sm shadow-teal-500/40';
+            } else {
+                if (urgency.level === 2) {
+                    cardStyle = 'bg-orange-950/30 border-2 border-orange-500/80 shadow-md shadow-orange-950/30';
+                    checkboxStyle = 'bg-slate-950 border-orange-400 hover:border-orange-300 text-transparent';
+                    urgencyBadgeHtml = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-orange-500 text-slate-950 animate-pulse">
+                        ⏰ ${escapeHtml(urgency.label)}
+                    </span>`;
+                } else if (urgency.level === 1) {
+                    cardStyle = 'bg-amber-950/25 border-2 border-amber-400/65 shadow-sm shadow-amber-950/20';
+                    checkboxStyle = 'bg-slate-950 border-amber-400 hover:border-amber-300 text-transparent';
+                    urgencyBadgeHtml = `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/40">
+                        ⏳ ${escapeHtml(urgency.label)}
+                    </span>`;
+                } else {
+                    cardStyle = 'bg-slate-900/95 border border-cyan-500/45 shadow-sm';
+                    checkboxStyle = 'bg-slate-950 border-cyan-400/80 hover:border-teal-400 text-transparent';
+                    urgencyBadgeHtml = urgency.label
+                        ? `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-cyan-500/10 text-cyan-300 border border-cyan-500/25">
+                            待完成｜${escapeHtml(urgency.label)}
+                           </span>`
+                        : '';
+                }
+            }
+
+            const periodTagHtml = meta.showPeriodBadge
+                ? `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-slate-800 text-teal-300 border border-slate-700 mr-1.5">${escapeHtml(meta.periodBadgeText)}</span>`
+                : '';
+
+            const customBadge = item.isCustom
+                ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 ml-2">自訂</span>`
+                : '';
+
+            const deleteBtn = item.isCustom && state.activeTab !== 'pending'
+                ? `<button type="button" onclick="deleteCustomItem('${item.id}')" title="刪除此自訂項目"
+                    class="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition cursor-pointer shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                   </button>`
+                : '';
+
+            const checkedTimeBadge = isChecked && item.checkedAt
+                ? `<span class="font-mono text-[11px] text-teal-400 bg-teal-500/10 border border-teal-500/20 px-2 py-0.5 rounded-md shrink-0">✓ ${escapeHtml(item.checkedAt)}</span>`
+                : '';
+
+            card.className = `item-card rounded-xl p-3.5 sm:p-4 ${cardStyle}`;
+
+            card.innerHTML = `
+                <div class="flex items-start gap-3">
+                    <button type="button" onclick="toggleCheck('${item.id}', '${meta.tabKey}')" aria-label="勾選項目"
+                        class="mt-0.5 w-7 h-7 rounded-lg border-2 flex items-center justify-center shrink-0 cursor-pointer check-box-custom ${checkboxStyle}">
+                        <svg class="w-4 h-4 stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                    </button>
+
+                    <div class="flex-1 min-w-0">
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                            <div onclick="toggleCheck('${item.id}', '${meta.tabKey}')" class="cursor-pointer select-none flex-1 min-w-[200px]">
+                                <div class="flex flex-wrap items-center gap-y-1 mb-1">
+                                    ${periodTagHtml}
+                                    ${!isChecked ? urgencyBadgeHtml : ''}
+                                </div>
+                                <div class="text-sm sm:text-[15px] font-semibold leading-snug ${
+                                    isChecked ? 'line-through text-slate-400' : 'text-white'
+                                }">
+                                    <span class="font-mono text-xs text-teal-400/90 mr-1.5">${String(displayIndex).padStart(2, '0')}.</span>${escapeHtml(item.title)}${customBadge}
+                                </div>
+                                ${item.hint ? `<p class="text-xs text-slate-300/80 mt-1 leading-relaxed">${escapeHtml(item.hint)}</p>` : ''}
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                ${checkedTimeBadge}
+                                ${deleteBtn}
+                            </div>
+                        </div>
+
+                        <div class="mt-2.5 flex items-center gap-2">
+                            <div class="relative flex-1">
+                                <input type="text"
+                                    value="${escapeHtml(item.note || '')}"
+                                    onchange="updateItemNote('${item.id}', this.value, '${meta.tabKey}')"
+                                    placeholder="填寫現場巡檢數值或備註（例如：Scrubber #1 ΔP=45mmAq, pH=7.8, 正常）..."
+                                    class="w-full h-9 px-3 rounded-lg bg-slate-950/90 border border-slate-800 focus:border-teal-500/70 focus:outline-none text-xs text-slate-200 placeholder-slate-600 transition">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            return card;
+        }
+
+        function renderAll() {
+            updateProgressIndicators();
+            renderChecklist();
+            updateLastUpdatedDisplay();
+        }
+
+        // ==========================================
+        // 6. 互動操作功能
+        // ==========================================
+        function toggleCheck(itemId, targetTabKey = state.activeTab) {
+            const list = state.data[targetTabKey];
+            if (!list) return;
+            const item = list.find(i => i.id === itemId);
+            if (!item) return;
+
+            item.checked = !item.checked;
+            item.checkedAt = item.checked ? formatTimeOnly(new Date()) : '';
+            saveState(true);
+            renderAll();
+
+            if (item.checked && state.activeTab === 'pending') {
+                showToast('項目已完成，已從未完成總覽移除', 'success');
+            }
+        }
+
+        function resolveOverdueItem(overdueId) {
+            const idx = (state.overdueItems || []).findIndex(ov => ov.overdueId === overdueId);
+            if (idx !== -1) {
+                state.overdueItems.splice(idx, 1);
+                saveState(true);
+                renderAll();
+                showToast('上期過期項目已標記補辦完成並銷案', 'success');
+            }
+        }
+
+        function updateItemNote(itemId, value, targetTabKey = state.activeTab) {
+            const list = state.data[targetTabKey];
+            if (!list) return;
+            const item = list.find(i => i.id === itemId);
+            if (!item) return;
+
+            item.note = value.trim();
+            saveState(true);
+            showToast('現場備註已自動儲存', 'info');
+        }
+
+        function handleAddItem(event) {
+            event.preventDefault();
+            if (state.activeTab === 'pending') return;
+
+            const titleInput = document.getElementById('new-item-title');
+            const hintInput = document.getElementById('new-item-hint');
+            const subGroupSelect = document.getElementById('new-item-subgroup');
+
+            const title = titleInput.value.trim();
+            const hint = hintInput.value.trim();
+            if (!title) return;
+
+            const newItem = {
+                id: 'custom-' + Date.now(),
+                title: title,
+                hint: hint,
+                checked: false,
+                checkedAt: '',
+                note: '',
+                isCustom: true
+            };
+
+            if (state.activeTab === 'quarterly_annual') {
+                newItem.subGroup = subGroupSelect.value;
+            }
+
+            state.data[state.activeTab].push(newItem);
+            saveState(true);
+            renderAll();
+
+            titleInput.value = '';
+            hintInput.value = '';
+            showToast('已新增自訂檢核項目', 'success');
+        }
+
+        function deleteCustomItem(itemId) {
+            const list = state.data[state.activeTab];
+            if (!list) return;
+            const idx = list.findIndex(i => i.id === itemId && i.isCustom);
+            if (idx === -1) return;
+
+            list.splice(idx, 1);
+            saveState(true);
+            renderAll();
+            showToast('已刪除自訂項目', 'info');
+        }
+
+        // ==========================================
+        // 7. 重置確認視窗控制
+        // ==========================================
+        function openResetModal() {
+            if (state.activeTab === 'pending') return;
+            const modal = document.getElementById('reset-modal');
+            const titleEl = document.getElementById('reset-modal-title');
+            titleEl.textContent = `確認重置「${TAB_META[state.activeTab].label.split(' ')[0]}」勾選狀態？`;
+            document.getElementById('clear-notes-checkbox').checked = false;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResetModal() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmReset() {
+            const clearNotes = document.getElementById('clear-notes-checkbox').checked;
+            const list = state.data[state.activeTab] || [];
+
+            list.forEach(item => {
+                item.checked = false;
+                item.checkedAt = '';
+                if (clearNotes) {
+                    item.note = '';
+                }
+            });
+
+            saveState(true);
+            renderAll();
+            closeResetModal();
+            showToast(`已重置「${TAB_META[state.activeTab].label.split(' ')[0]}」勾選狀態`, 'success');
+        }
+
+        // ==========================================
+        // 8. 報告複製與 CSV 匯出功能
+        // ==========================================
+        function copyReportText() {
+            const nowStr = formatDateTime(new Date());
+            const lines = [];
+            lines.push(`【空污專責人員工作檢核表】`);
+            lines.push(`防制設備：酸鹼廢氣洗滌塔 (Wet Scrubber)`);
+            lines.push(`產出時間：${nowStr}`);
+            lines.push(`檢視分頁：${TAB_META[state.activeTab].label}`);
+            lines.push(`----------------------------------------`);
+
+            if (state.activeTab === 'pending') {
+                const overdueList = state.overdueItems || [];
+                const unchecked = getAllCurrentUncheckedItems();
+                lines.push(`上期過期未完成：${overdueList.length} 項｜本期未完成：${unchecked.length} 項`);
+                lines.push(``);
+                if (overdueList.length > 0) {
+                    lines.push(`【上期過期未完成】`);
+                    overdueList.forEach((ov, idx) => {
+                        lines.push(`[!] ${idx + 1}. (${ov.periodLabel}) ${ov.title}`);
+                    });
+                    lines.push(``);
+                }
+                if (unchecked.length > 0) {
+                    lines.push(`【本期未完成】`);
+                    unchecked.forEach((item, idx) => {
+                        const noteStr = item.note ? ` ｜ 備註：${item.note}` : '';
+                        lines.push(`[ ] ${idx + 1}. [${item.periodBadgeText}] ${item.title} (${item.urgency.label})${noteStr}`);
+                    });
+                }
+            } else {
+                const items = state.data[state.activeTab] || [];
+                const doneCount = items.filter(i => i.checked).length;
+                lines.push(`完成進度：${doneCount} / ${items.length}`);
+                lines.push(``);
+                items.forEach((item, idx) => {
+                    const mark = item.checked ? '[V]' : '[ ]';
+                    const subTag = state.activeTab === 'quarterly_annual'
+                        ? (item.subGroup === 'annual' ? '【每年】' : '【每季】')
+                        : '';
+                    const timeStr = item.checked && item.checkedAt ? ` (${item.checkedAt})` : '';
+                    const noteStr = item.note ? ` ｜ 現場紀錄：${item.note}` : '';
+                    lines.push(`${mark} ${idx + 1}. ${subTag}${item.title}${timeStr}${noteStr}`);
+                });
+            }
+
+            const textToCopy = lines.join('\n');
+            const helper = document.getElementById('clipboard-helper');
+            helper.value = textToCopy;
+            helper.select();
+            helper.setSelectionRange(0, 99999);
+
+            try {
+                const success = document.execCommand('copy');
+                if (success) {
+                    showToast('已複製檢核報告至剪貼簿，可直接貼上日誌或通訊軟體', 'success');
+                } else {
+                    showToast('複製失敗，請嘗試使用匯出 CSV 功能', 'error');
+                }
+            } catch (err) {
+                console.error('複製失敗:', err);
+                showToast('複製失敗，請嘗試使用匯出 CSV 功能', 'error');
+            }
+        }
+
+        function exportCSV() {
+            const now = new Date();
+            const dateStr = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+            const rows = [
+                ['表單名稱', '設備類別', '檢核週期', '狀態', '檢核項目', '完成時間', '現場數值與備註']
+            ];
+
+            (state.overdueItems || []).forEach(ov => {
+                rows.push([
+                    '空污專責人員工作檢核表',
+                    '酸鹼廢氣洗滌塔',
+                    `上期過期(${ov.periodLabel})`,
+                    '過期未完成',
+                    ov.title,
+                    '',
+                    ov.note || ''
+                ]);
+            });
+
+            const periodLabels = {
+                daily: '每日檢核',
+                weekly: '每週檢核',
+                monthly: '每月檢核',
+                quarterly_annual: '每季/每年檢核'
+            };
+
+            ['daily', 'weekly', 'monthly', 'quarterly_annual'].forEach(key => {
+                (state.data[key] || []).forEach(item => {
+                    let periodName = periodLabels[key];
+                    if (key === 'quarterly_annual') {
+                        periodName = item.subGroup === 'annual' ? '每年檢核' : '每季檢核';
+                    }
+                    rows.push([
+                        '空污專責人員工作檢核表',
+                        '酸鹼廢氣洗滌塔',
+                        periodName,
+                        item.checked ? '已完成' : '未完成',
+                        item.title,
+                        item.checkedAt || '',
+                        item.note || ''
+                    ]);
+                });
+            });
+
+            const csvContent = '\uFEFF' + rows.map(r =>
+                r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')
+            ).join('\n');
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', `空污專責人員工作檢核表_${dateStr}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast('已匯出全週期 CSV 檢核紀錄檔', 'success');
+        }
+
+        // ==========================================
+        // 9. 安全性轉義與 Toast 提示工具
+        // ==========================================
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            let bgClass = 'bg-slate-800 border-slate-700 text-slate-100';
+            if (type === 'success') {
+                bgClass = 'bg-teal-950/95 border-teal-500/60 text-teal-200';
+            } else if (type === 'error') {
+                bgClass = 'bg-rose-950/95 border-rose-500/60 text-rose-200';
+            }
+
+            toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-xl text-xs font-medium flex items-center gap-2 backdrop-blur-md transition-all duration-300 ${bgClass}`;
+            toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                setTimeout(() => {
+                    if (toast.parentNode) toast.parentNode.removeChild(toast);
+                }, 300);
+            }, 2600);
+        }
+
+        // ==========================================
+        // 10. 啟動初始化
+        // ==========================================
+        window.onload = function () {
+            loadState();
+            updateHeaderDate();
+            renderAll();
+
+            // 每分鐘自動更新日期顯示、迫近期限倒數標記與跨日結算
+            setInterval(() => {
+                updateHeaderDate();
+                evaluatePeriodRollover();
+                renderAll();
+            }, 60000);
+        };
+    </script>
+</body>
+</html>
+```
