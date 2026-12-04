@@ -14,7 +14,7 @@
         h2 { text-align: center; color: var(--primary); margin-bottom: 20px; }
         .card { background: var(--card); border-radius: 12px; padding: 16px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); margin-bottom: 16px; }
         label { display: block; font-weight: bold; margin-bottom: 6px; font-size: 14px; }
-        input[type="text"], select { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; font-size: 14px; background-color: white; }
+        input[type="text"], input[type="password"], select { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; font-size: 14px; background-color: white; }
         .btn { display: block; width: 100%; padding: 12px; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; text-align: center; }
         .btn-success { background-color: var(--success); color: white; }
         .action-group { display: flex; gap: 12px; }
@@ -39,8 +39,14 @@
 <div class="container">
     <h2>⚡ Gemini 電表抄表助手 (智慧單位換算版)</h2>
     <div class="card">
-        <label for="api-key">🔑 Google AI Studio API Key</label>
-        <input type="text" id="api-key" placeholder="請貼入您的 AIzaSy... 金鑰" style="margin-bottom: 12px;">
+        <!-- Google API Key 區塊 -->
+        <label for="api-key" id="gemini-key-label">🔑 Google AI Studio API Key</label>
+        <!-- 修正：改為 password 並加上 autocomplete="new-password" 防止瀏覽器自動填入干擾 -->
+        <input type="password" id="api-key" autocomplete="new-password" placeholder="請貼入您的 AIzaSy... 金鑰" style="margin-bottom: 12px;">
+        
+        <!-- 新增：Groq API Key 區塊 (預設隱藏) -->
+        <label for="groq-api-key" id="groq-key-label" style="display: none;">🔑 Groq API Key</label>
+        <input type="password" id="groq-api-key" autocomplete="new-password" placeholder="請貼入您的 Groq gsk_... 金鑰" style="margin-bottom: 12px; display: none;">
         
         <label for="model-select">🤖 選擇辨識 AI 模型</label>
         <select id="model-select">
@@ -51,6 +57,9 @@
             
             <option value="gemma-4-31b-it">🔥 Gemma 4 31B (萬能 JSON 容錯提取版)</option>
             <option value="gemma-4-26b-a4b-it">🔥 Gemma 4 26B MoE (萬能 JSON 容錯提取版)</option>
+            
+            <!-- 新增：Groq 選項 -->
+            <option value="groq-qwen3.8-27b">🚀 Qwen3.8 27B (Groq - 高速推理)</option>
         </select>
     </div>
     <div class="card">
@@ -96,16 +105,26 @@
     const resultTable = document.getElementById('result-table').querySelector('tbody');
     const exportBtn = document.getElementById('export-btn');
     const clearBtn = document.getElementById('clear-btn');
+    
     const apiKeyInput = document.getElementById('api-key');
+    const geminiKeyLabel = document.getElementById('gemini-key-label');
+    
+    // 新增：Groq 相關 DOM
+    const groqApiKeyInput = document.getElementById('groq-api-key');
+    const groqKeyLabel = document.getElementById('groq-key-label');
+    const modelSelect = document.getElementById('model-select');
+
     let meterRecords = [];
     
     // --- 本地記憶功能 ---
     window.addEventListener('DOMContentLoaded', () => {
-        // 讀取金鑰
+        // 讀取 Google 金鑰
         const savedKey = localStorage.getItem('gemini_api_key');
-        if (savedKey) {
-            apiKeyInput.value = savedKey;
-        }
+        if (savedKey) apiKeyInput.value = savedKey;
+        
+        // 新增：讀取 Groq 金鑰
+        const savedGroqKey = localStorage.getItem('groq_api_key');
+        if (savedGroqKey) groqApiKeyInput.value = savedGroqKey;
         
         // 改善：網頁載入時自動救回之前儲存的電表紀錄，防止網頁崩潰重整清空
         const savedRecords = localStorage.getItem('meter_records');
@@ -117,22 +136,51 @@
                 meterRecords = [];
             }
         }
+        
+        // 初始化 UI 狀態
+        toggleApiKeyInputs();
     });
     
+    // 獨立儲存 Gemini Key
     apiKeyInput.addEventListener('input', () => {
         localStorage.setItem('gemini_api_key', apiKeyInput.value.trim());
     });
+    
+    // 獨立儲存 Groq Key
+    groqApiKeyInput.addEventListener('input', () => {
+        localStorage.setItem('groq_api_key', groqApiKeyInput.value.trim());
+    });
+
+    // 新增：模型切換時動態顯示對應的 API Key 輸入框 (不更動 value)
+    function toggleApiKeyInputs() {
+        const isGroq = modelSelect.value.startsWith('groq-');
+        
+        // 控制 Gemini
+        apiKeyInput.style.display = isGroq ? 'none' : 'block';
+        geminiKeyLabel.style.display = isGroq ? 'none' : 'block';
+        
+        // 控制 Groq
+        groqApiKeyInput.style.display = isGroq ? 'block' : 'none';
+        groqKeyLabel.style.display = isGroq ? 'block' : 'none';
+    }
+    modelSelect.addEventListener('change', toggleApiKeyInputs);
     // ------------------
     
     async function processImageFile(file) {
         if (!file) return;
-        const apiKey = apiKeyInput.value.trim();
+        
+        const selectedModel = modelSelect.value;
+        const isGroq = selectedModel.startsWith('groq-');
+        
+        // 根據選擇的模型決定使用哪一組 API Key
+        const apiKey = isGroq ? groqApiKeyInput.value.trim() : apiKeyInput.value.trim();
+        
         if (!apiKey) {
-            alert("❌ 請先輸入您的 API Key 再進行操作！");
+            alert(`❌ 請先輸入您的 ${isGroq ? 'Groq' : 'Google AI Studio'} API Key 再進行操作！`);
             statusMsg.innerText = "未填寫 API Key";
             return;
         }
-        const selectedModel = document.getElementById('model-select').value;
+        
         statusMsg.innerText = "⚡ 正在執行超輕量圖片壓縮...";
         
         try {
@@ -142,8 +190,15 @@
             previewImg.style.display = 'block';
             const approxSizeKb = Math.round((compressedBase64.length * 3) / 4 / 1024);
             fileSizeInfo.innerText = `原始: ${Math.round(file.size / 1024)} KB -> 壓縮後: ~${approxSizeKb} KB`;
+            
             statusMsg.innerText = `🚀 發送至 [${selectedModel}] 進行特徵提取...`;
-            await callGoogleGenAIAPI(compressedBase64, apiKey, selectedModel, startTime);
+            
+            // 路由：Groq 或 Google GenAI
+            if (isGroq) {
+                await callGroqAPI(compressedBase64, apiKey, selectedModel, startTime);
+            } else {
+                await callGoogleGenAIAPI(compressedBase64, apiKey, selectedModel, startTime);
+            }
         } catch (error) {
             console.error(error);
             statusMsg.innerText = `❌ 錯誤: ${error.message}`;
@@ -198,37 +253,8 @@
         document.body.removeChild(link);
     }
     
-    async function callGoogleGenAIAPI(base64Data, apiKey, modelName, startTime) {
-        const promptText = "分析這張電表照片，精確找出：1. 電表名稱（通常在上方或右側的白底紅字標籤或手寫貼紙上）。2. 液晶螢幕上的累積電量數字。3. 螢幕畫面上顯示的電量單位（例如 kWh、MWh、GWh，若畫面上完全沒有或看不清請填寫 kWh）。請在回應的最後，務必提供符合此結構的 JSON 格式物件，不要有額外贅字：{\"meter_name\": \"電表名稱\", \"value\": \"電量數字\", \"unit\": \"顯示單位\"}";
-        const pureBase64 = base64Data.split(',')[1];
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
-        const isGemma = modelName.toLowerCase().includes('gemma');
-        const requestBody = {
-            "contents": [{
-                "parts": [
-                    { "text": promptText },
-                    { "inlineData": { "mimeType": "image/jpeg", "data": pureBase64 } }
-                ]
-            }]
-        };
-        requestBody.generationConfig = {};
-        if (!isGemma) {
-            requestBody.generationConfig.responseMimeType = "application/json";
-        }
-        const response = await fetch(apiUrl, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(requestBody)
-        });
-        if (!response.ok) {
-            throw new Error(`API 錯誤: ${response.status}。請確認 Key 權限。`);
-        }
-        const data = await response.json();
-        
-        if (!data.candidates || !data.candidates[0].content || !data.candidates[0].content.parts) {
-            throw new Error("API 沒有回傳有效的內容。");
-        }
-        let rawText = data.candidates[0].content.parts[0].text || "";
+    // 核心：萬能 JSON 容錯提取與單位換算邏輯 (Gemini 與 Groq 共用)
+    function processAIResponse(rawText, modelName, base64Data, startTime) {
         console.log("模型原始回傳：", rawText);
         let parsedResult = null;
         const firstBrace = rawText.indexOf('{');
@@ -279,6 +305,84 @@
         saveImageToDevice(base64Data, parsedResult.meter_name);
         addRecord(parsedResult.meter_name, displayKwh);
         statusMsg.innerText = `🎉 [${modelName}] 辨識成功！耗時 ${durationSec} 秒。${conversionNote}`;
+    }
+
+    async function callGoogleGenAIAPI(base64Data, apiKey, modelName, startTime) {
+        const promptText = "分析這張電表照片，精確找出：1. 電表名稱（通常在上方或右側的白底紅字標籤或手寫貼紙上）。2. 液晶螢幕上的累積電量數字。3. 螢幕畫面上顯示的電量單位（例如 kWh、MWh、GWh，若畫面上完全沒有或看不清請填寫 kWh）。請在回應的最後，務必提供符合此結構的 JSON 格式物件，不要有額外贅字：{\"meter_name\": \"電表名稱\", \"value\": \"電量數字\", \"unit\": \"顯示單位\"}";
+        const pureBase64 = base64Data.split(',')[1];
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+        const isGemma = modelName.toLowerCase().includes('gemma');
+        const requestBody = {
+            "contents": [{
+                "parts": [
+                    { "text": promptText },
+                    { "inlineData": { "mimeType": "image/jpeg", "data": pureBase64 } }
+                ]
+            }]
+        };
+        requestBody.generationConfig = {};
+        if (!isGemma) {
+            requestBody.generationConfig.responseMimeType = "application/json";
+        }
+        const response = await fetch(apiUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(requestBody)
+        });
+        if (!response.ok) {
+            throw new Error(`API 錯誤: ${response.status}。請確認 Key 權限。`);
+        }
+        const data = await response.json();
+        
+        if (!data.candidates || !data.candidates[0].content || !data.candidates[0].content.parts) {
+            throw new Error("API 沒有回傳有效的內容。");
+        }
+        let rawText = data.candidates[0].content.parts[0].text || "";
+        processAIResponse(rawText, modelName, base64Data, startTime);
+    }
+    
+    // 新增：Groq API 呼叫 (OpenAI 相容格式)
+    async function callGroqAPI(base64Data, apiKey, modelName, startTime) {
+        const promptText = "分析這張電表照片，精確找出：1. 電表名稱（通常在上方或右側的白底紅字標籤或手寫貼紙上）。2. 液晶螢幕上的累積電量數字。3. 螢幕畫面上顯示的電量單位（例如 kWh、MWh、GWh，若畫面上完全沒有或看不清請填寫 kWh）。請在回應的最後，務必提供符合此結構的 JSON 格式物件，不要有額外贅字：{\"meter_name\": \"電表名稱\", \"value\": \"電量數字\", \"unit\": \"顯示單位\"}";
+        
+        // 修正：Groq 官方的 Qwen 3.8 27B 多模態模型 ID 即為 "qwen/qwen3.8-27b"，原生支援圖片上傳
+        const actualGroqModelId = "qwen/qwen3.8-27b"; 
+
+        const apiUrl = "https://api.groq.com/openai/v1/chat/completions";
+        const requestBody = {
+            model: actualGroqModelId,
+            messages: [
+                {
+                    role: "user",
+                    content: [
+                        { type: "text", text: promptText },
+                        { type: "image_url", image_url: { url: base64Data } } // base64Data 已包含 data:image/jpeg;base64,... 前綴
+                    ]
+                }
+            ],
+            temperature: 0.1,
+            max_tokens: 1024
+        };
+
+        statusMsg.innerText = `🚀 發送至 Groq [${actualGroqModelId}] 進行特徵提取...`;
+
+        const response = await fetch(apiUrl, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${apiKey}`
+            },
+            body: JSON.stringify(requestBody)
+        });
+
+        if (!response.ok) {
+            const errData = await response.json().catch(() => ({}));
+            throw new Error(`Groq API 錯誤: ${response.status}。${errData.error?.message || '請確認 Key 權限與模型 ID。'}`);
+        }
+        
+        const data = await response.json();
+        let rawText = data.choices?.[0]?.message?.content || "";
+        processAIResponse(rawText, "Groq-" + actualGroqModelId, base64Data, startTime);
     }
     
     function addRecord(name, kwh) {
